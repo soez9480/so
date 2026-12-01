@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="대본 연습">
 <title>대본 연습</title>
 <script defer src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -20,10 +22,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Serif KR","Nanum Myeongjo",Georgia,serif;line-height:1.7;-webkit-text-size-adjust:100%}
 button,select,textarea{font:inherit;color:inherit}
+.inapp-banner{background:var(--accent);color:var(--accent-ink);padding:12px 16px;font-family:system-ui,sans-serif;font-size:13px;line-height:1.5;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inapp-banner button{background:var(--surface);color:var(--ink);border:none;border-radius:8px;padding:7px 11px;font-weight:700;font-size:12px;white-space:nowrap;cursor:pointer}
 .wrap{max-width:640px;margin:0 auto;padding:20px 16px 150px}
 h1{font-size:26px;margin:4px 0 4px;letter-spacing:-.02em}
 .sub{color:var(--muted);font-size:14px;margin:0 0 18px;font-family:system-ui,sans-serif}
-textarea{width:100%;min-height:300px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);resize:vertical;font-size:16px;line-height:1.6}
+textarea{width:100%;min-height:280px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);resize:vertical;font-size:16px;line-height:1.6}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .btn{border:1px solid var(--line);background:var(--surface);padding:11px 16px;border-radius:10px;cursor:pointer;font-family:system-ui,sans-serif;font-size:15px}
 .btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
@@ -32,11 +36,10 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid var(--line);b
 .me{display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif;font-size:15px;margin-bottom:10px}
 .me select{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .roles{display:flex;flex-direction:column;gap:6px;margin-bottom:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-.role{display:flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-size:14px}
+.role{display:flex;align-items:center;gap:6px;font-family:system-ui,sans-serif;font-size:14px;flex-wrap:wrap}
 .role b{flex:1;font-weight:600}
 .role button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted);cursor:pointer}
 .role button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.role{flex-wrap:wrap}
 .vrow{flex-basis:100%;display:flex;gap:6px;margin-bottom:8px}
 .vrow select{flex:1;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
 .vrow button{border-radius:8px!important}
@@ -55,10 +58,16 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid var(--line);b
 .ctrl .btn{min-width:48px;padding:11px 12px}
 .ctrl .play{flex:1;max-width:160px}
 .speed{font-family:system-ui,sans-serif;font-size:13px;padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-family:system-ui,sans-serif;font-size:14px;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
+<div id="inapp" class="inapp-banner hidden">
+  <span>음성이 안 나오면 우측 하단 <b>⋮</b> → <b>Safari로 열기</b>를 눌러주세요.</span>
+  <button id="copyUrl">주소 복사</button>
+</div>
+
 <div class="wrap">
   <h1>대본 연습</h1>
   <p class="sub">내 배역을 정하면 내 대사는 가려지고, 상대 대사는 음성으로 읽어줘요.</p>
@@ -73,7 +82,7 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid var(--line);b
       <button class="btn" id="clear">지우기</button>
     </div>
     <p class="file-name" id="fileName"></p>
-    <p class="hint">‘이름: 대사’ 형태가 아닌 줄은 지문으로 처리돼요. 괄호 안의 말은 음성으로 읽지 않아요. 파일은 .txt, .md, .csv, .docx, .pdf를 불러올 수 있어요. 한글(hwp) 파일은 내용을 복사해서 붙여넣어 주세요. 스캔한 이미지 PDF는 글자를 읽을 수 없어요.</p>
+    <p class="hint">‘이름: 대사’ 형태가 아닌 줄은 지문으로 처리돼요. 괄호 안의 말은 음성으로 읽지 않아요. 파일은 .txt, .md, .csv, .docx, .pdf를 불러올 수 있어요.</p>
   </section>
 
   <section id="practice" class="hidden">
@@ -101,6 +110,8 @@ textarea{width:100%;min-height:300px;padding:14px;border:1px solid var(--line);b
   </div>
 </div>
 
+<div id="toast" class="toast hidden"></div>
+
 <script>
 const $ = s => document.querySelector(s);
 const SAMPLE = `(저녁, 작은 카페. 민수가 먼저 와서 기다리고 있다.)
@@ -115,17 +126,38 @@ const SAMPLE = `(저녁, 작은 카페. 민수가 먼저 와서 기다리고 있
 지아: 그럼 축하해야 하는 건데, 왜 이렇게 서운하지.`;
 
 let lines = [], chars = {}, names = [], idx = 0, playing = false, waiting = false;
-let token = 0, nextResolve = null, revealed = new Set(), me = '';
+let token = 0, nextResolve = null, revealed = new Set(), me = '', unlocked = false;
 
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const load = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clean = t => t.replace(/\([^)]*\)|（[^）]*）/g, '').trim();
 
+function notify(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+
+function unlockSafariSpeech() {
+  if (unlocked || !window.speechSynthesis) return;
+  try {
+    const u = new SpeechSynthesisUtterance('');
+    u.volume = 0;
+    speechSynthesis.speak(u);
+    unlocked = true;
+  } catch (e) {}
+}
+
 function koVoices() {
   return (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
 }
-if (window.speechSynthesis) speechSynthesis.onvoiceschanged = () => {};
+if (window.speechSynthesis) {
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+}
 
 function show(view) {
   $('#setup').classList.toggle('hidden', view !== 'setup');
@@ -134,6 +166,7 @@ function show(view) {
 }
 
 function parse() {
+  unlockSafariSpeech();
   const t = $('#src').value;
   const L = [], C = {};
   t.split(/\n/).forEach(r => {
@@ -142,7 +175,7 @@ function parse() {
     if (m) { const n = m[1].trim(); L.push({ n, t: m[2].trim() }); if (!C[n]) C[n] = { hide: false, read: true, voice: guess(n) }; }
     else L.push({ n: null, t: r });
   });
-  if (!Object.keys(C).length) { $('#src').focus(); alert('‘이름: 대사’ 형식의 줄이 없어요. 예시 대본을 참고해 주세요.'); return; }
+  if (!Object.keys(C).length) { $('#src').focus(); notify('‘이름: 대사’ 형식의 줄을 입력해주세요.'); return; }
   stop(); lines = L; chars = C; names = Object.keys(C); idx = 0; revealed.clear(); me = '';
   store('script-practice-src', t);
   $('#meSel').innerHTML = '<option value="">선택 안 함</option>' + names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
@@ -206,24 +239,29 @@ function voiceFor(n) {
 function speak(text, n, rate) {
   return new Promise(res => {
     if (!window.speechSynthesis || !text) return res();
+    try { speechSynthesis.cancel(); } catch (e) {}
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
     const p = voiceFor(n);
     if (p.voice) u.voice = p.voice;
     u.pitch = p.pitch; u.rate = rate * p.rate;
-    u.onend = res; u.onerror = res;
+    let done = false;
+    const finish = () => { if (!done) { done = true; clearTimeout(guard); res(); } };
+    const guard = setTimeout(finish, Math.max(4000, text.length * 450));
+    u.onend = finish; u.onerror = finish;
     speechSynthesis.speak(u);
   });
 }
 
 function stop() {
   token++; playing = false; waiting = false;
-  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
   if (nextResolve) { const r = nextResolve; nextResolve = null; r(); }
   ctrl();
 }
 
 async function run() {
+  unlockSafariSpeech();
   const my = ++token; playing = true; ctrl();
   while (idx < lines.length && my === token) {
     const l = lines[idx];
@@ -259,13 +297,12 @@ $('#load').onclick = parse;
 $('#sample').onclick = () => { $('#src').value = SAMPLE; };
 $('#clear').onclick = () => { $('#src').value = ''; store('script-practice-src', ''); };
 $('#back').onclick = () => { stop(); show('setup'); window.scrollTo(0, 0); };
-
 $('#meSel').onchange = e => { me = e.target.value === '' ? '' : names[+e.target.value]; applyMe(); render(); };
 
 $('#roles').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   const n = names[+b.dataset.k];
-  if (b.dataset.a === 'test') { stop(); status(''); speak('안녕하세요. 저는 ' + n + ' 역할이에요.', n, parseFloat($('#rate').value)); return; }
+  if (b.dataset.a === 'test') { unlockSafariSpeech(); stop(); status(''); speak('안녕하세요. 저는 ' + n + ' 역할이에요.', n, parseFloat($('#rate').value)); return; }
   chars[n][b.dataset.a] = !chars[n][b.dataset.a];
   if (b.dataset.a === 'hide') revealed.clear();
   render();
@@ -343,15 +380,26 @@ $('#file').onchange = async e => {
     $('#src').value = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     $('#fileName').textContent = f.name + ' 파일을 불러왔어요. 확인한 뒤 ‘연습 시작’을 눌러 주세요.';
   } catch (err) {
-    alert('파일을 읽지 못했어요. .txt, .docx, .pdf 파일인지 확인해 주세요. 스캔한 이미지 PDF는 읽을 수 없어요. 내용을 복사해서 붙여넣어 주세요.');
+    notify('파일을 읽지 못했어요. 내용을 복사해서 붙여넣어 주세요.');
   }
   e.target.value = '';
 };
 
+$('#copyUrl').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    notify('주소가 복사됐어요. 사파리 주소창에 붙여넣어 주세요.');
+  } catch (e) {
+    notify('우측 하단 메뉴에서 Safari로 열기를 눌러주세요.');
+  }
+};
+
 (function init() {
+  if (/KAKAOTALK|Instagram|FBAN|FBAV|Line/i.test(navigator.userAgent)) {
+    $('#inapp').classList.remove('hidden');
+  }
   const saved = load('script-practice-src');
   if (saved) $('#src').value = saved;
-  if (!window.speechSynthesis) $('.hint').textContent += ' 이 브라우저는 음성 읽기를 지원하지 않아요.';
 })();
 </script>
 </body>
